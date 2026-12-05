@@ -21,9 +21,12 @@ const en = {
     titleLine2: 'Registration',
     intro:
       "For brothers and sisters staying in PGs, hostels or rented rooms in Hoskote who can't prepare Sehri themselves. Register the days you need Sehri during Ramadan 2027.",
-    prayerTimesTitle: 'Prayer Times - Bengaluru',
+    prayerTimesTitle: 'Prayer Times - Hoskote',
     prayerTimesNote:
-      'Approximate times for mid-Ramadan (24 Feb 2027) for Bengaluru city - Fajr is for Hoskote. Asr per the Hanafi method. Times shift by a few minutes over the month - follow your local masjid.',
+      "Today's times for Hoskote from AlAdhan (Karachi calculation, Hanafi Asr). Follow your local masjid if its timetable differs.",
+    prayerTimesLoading: "Loading today's prayer times...",
+    prayerTimesError: "Today's prayer times are temporarily unavailable.",
+    retry: 'Try again',
   },
 
   prayers: {
@@ -42,7 +45,7 @@ const en = {
   timetable: {
     badge: 'Sehri & Iftar Timings',
     title: 'Ramadan 2027 Timetable',
-    subtitle: 'Sehri & Fajr azan for Hoskote, Iftar for Bengaluru city - Sehri ends 5 minutes before the azan',
+    subtitle: 'Hoskote prayer times - Sehri ends 5 minutes before Fajr azan; Iftar is at Maghrib',
     roza: 'Roza',
     date: 'Date',
     day: 'Day',
@@ -52,7 +55,10 @@ const en = {
     morning: 'AM',
     evening: 'PM',
     fridayLegend: "Friday (Jumu'ah)",
-    note: '* Sehri and Fajr azan are calculated for Hoskote, Iftar for Bengaluru city, using the same method as the local masjid timetable (within about 1 minute). Roza numbers assume Ramadan starts on 9 Feb - if it starts a day later, follow the times by date.',
+    loading: 'Loading Ramadan timings...',
+    error: 'The Ramadan timetable is temporarily unavailable.',
+    retry: 'Try again',
+    note: (days: number) => `Times for Hoskote are provided by AlAdhan using the Karachi calculation method and Hanafi Asr. Sehri ends 5 minutes before Fajr; Iftar is at Maghrib. The ${days}-day table uses the first fasting date set by the organisers; confirm local timings with your masjid.`,
   },
 
   form: {
@@ -83,11 +89,19 @@ const en = {
     sehriDetails: 'Sehri Dates',
     sehriInfo: 'In Hoskote, Sehri ends around 5:15 – 5:27 AM during Ramadan - see the timetable above for each day.',
     multiDateHint: 'You can select multiple dates',
+    scheduleLoading: 'Loading the announced Ramadan dates...',
+    scheduleError: 'The Ramadan dates are unavailable. Retry before selecting dates.',
     datesLabel: 'Select Dates *',
     duplicateTitle: 'Already Registered!',
     duplicateByEmail: 'This email has already registered for Sehri on all selected dates:',
     duplicateByPhone: 'This mobile number has already registered for Sehri on all selected dates:',
     duplicateHelp: 'Please select different dates or contact the organisers to change your registration.',
+    nameConflictTitle: 'This mobile number has a different saved name',
+    nameConflictMessage: (saved: string, entered: string) =>
+      `This number is registered as “${saved}”, but you entered “${entered}”. Update the saved name to the new name, or keep the previous name?`,
+    updateSavedName: 'Update saved name',
+    keepSavedName: 'Keep previous name',
+    nameUpdated: 'Your saved name has been updated.',
     submitting: 'Registering...',
     submit: (n: number) => `Register for ${n} Date${n === 1 ? '' : 's'}`,
     privacyNote: 'By registering, you agree to our',
@@ -153,6 +167,7 @@ const en = {
 
   errors: {
     fullName: 'Please enter your full name',
+    fullNameTooLong: 'Please keep your name to 120 characters or fewer',
     emailInvalid: 'Please enter a valid email address (or leave it empty)',
     phone: 'Please enter a valid 10-digit mobile number',
     occupation: 'Please select your occupation',
@@ -160,7 +175,7 @@ const en = {
     address: 'Please enter the address where you are staying',
     masjidName: 'Please enter the name of your nearest masjid',
     dates: 'Please select at least one date',
-    datesOutOfRange: 'Please select dates within Ramadan (9 Feb – 10 Mar 2027)',
+    datesOutOfRange: 'Please select dates within the announced Ramadan date range',
     contact: 'Please enter a valid 10-digit mobile number or email address',
     notFound: 'No active Sehri booking was found for this mobile number / email on the selected dates.',
     network: 'Could not reach the registration server. Please try again later.',
@@ -280,7 +295,8 @@ const en = {
     title: 'Eid ul-Fitr 2027',
     text: 'Eid Mubarak to everyone spending Ramadan away from home! Join the Eid prayer at your nearest Eidgah or masjid in Hoskote.',
     dateLabel: 'Date:',
-    dateValue: 'Wednesday, March 10, 2027 (Karnataka public holiday - or March 11, depending on moon sighting)',
+    dateValue: (after29Days: string, after30Days: string) =>
+      `Expected: ${after29Days} or ${after30Days}, depending on moon sighting`,
     prayerLabel: 'Eid Prayer:',
     prayerValue: 'Your nearest Eidgah / masjid in Hoskote',
     mubarak: 'Eid Mubarak!',
@@ -407,9 +423,12 @@ const ur: Dictionary = {
     titleLine2: 'رجسٹریشن',
     intro:
       'ہوسکوٹے میں پی جی، ہاسٹل یا کرائے کے کمروں میں مقیم اُن بھائیوں اور بہنوں کے لیے جو خود سحری کا انتظام نہیں کر سکتے۔ رمضان 2027 میں جن دنوں سحری درکار ہو، ان کے لیے رجسٹر کریں۔',
-    prayerTimesTitle: 'اوقاتِ نماز - بنگلورو',
+    prayerTimesTitle: 'اوقاتِ نماز - ہوسکوٹے',
     prayerTimesNote:
-      'وسطِ رمضان (24 فروری 2027) کے لیے بنگلورو شہر کے تقریبی اوقات، فجر ہوسکوٹے کے مطابق۔ عصر حنفی طریقے کے مطابق۔ مہینے بھر میں چند منٹ کا فرق آتا ہے، اپنی مقامی مسجد کے اوقات کی پیروی کریں۔',
+      'آج کے ہوسکوٹے کے اوقات AlAdhan سے (کراچی حساب، حنفی عصر)۔ اگر مقامی مسجد کے اوقات مختلف ہوں تو ان کی پیروی کریں۔',
+    prayerTimesLoading: 'آج کے اوقاتِ نماز لوڈ ہو رہے ہیں...',
+    prayerTimesError: 'آج کے اوقاتِ نماز عارضی طور پر دستیاب نہیں۔',
+    retry: 'دوبارہ کوشش کریں',
   },
 
   prayers: {
@@ -428,7 +447,7 @@ const ur: Dictionary = {
   timetable: {
     badge: 'سحری و افطار کے اوقات',
     title: 'اوقاتِ سحری و افطار رمضان المبارک 2027',
-    subtitle: 'سحری و اذانِ فجر ہوسکوٹے کے مطابق، افطار بنگلورو شہر کے مطابق - سحری اذان سے 5 منٹ پہلے ختم',
+    subtitle: 'ہوسکوٹے کے اوقاتِ نماز - سحری اذانِ فجر سے 5 منٹ پہلے ختم؛ افطار مغرب کے وقت',
     roza: 'روزہ',
     date: 'تاریخ',
     day: 'دن',
@@ -438,7 +457,10 @@ const ur: Dictionary = {
     morning: 'صبح',
     evening: 'شام',
     fridayLegend: 'جمعہ',
-    note: '* سحری اور اذانِ فجر ہوسکوٹے کے لیے، اور افطار بنگلورو شہر کے لیے، مقامی مسجد کے نظام الاوقات کے طریقے سے حساب شدہ (تقریباً ایک منٹ کے فرق کے ساتھ)۔ روزوں کی گنتی 9 فروری سے آغازِ رمضان پر مبنی ہے، اگر رمضان ایک دن بعد شروع ہو تو تاریخ کے مطابق اوقات دیکھیں۔',
+    loading: 'رمضان کے اوقات لوڈ ہو رہے ہیں...',
+    error: 'رمضان کا نظام الاوقات عارضی طور پر دستیاب نہیں۔',
+    retry: 'دوبارہ کوشش کریں',
+    note: (days: number) => `ہوسکوٹے کے اوقات AlAdhan سے کراچی حساب اور حنفی عصر کے مطابق ہیں۔ سحری اذانِ فجر سے 5 منٹ پہلے ختم اور افطار مغرب کے وقت ہے۔ ${days} دن کا جدول منتظمین کی مقرر کردہ پہلی روزے کی تاریخ کے مطابق ہے؛ مقامی اوقات مسجد سے تصدیق کریں۔`,
   },
 
   form: {
@@ -469,11 +491,19 @@ const ur: Dictionary = {
     sehriDetails: 'سحری کی تاریخیں',
     sehriInfo: 'ہوسکوٹے میں رمضان کے دوران سحری تقریباً صبح 5:15 تا 5:27 بجے ختم ہوتی ہے، ہر دن کا وقت اوپر دیے گئے نظام الاوقات میں دیکھیں۔',
     multiDateHint: 'آپ کئی تاریخیں منتخب کر سکتے ہیں',
+    scheduleLoading: 'اعلان کردہ رمضان کی تاریخیں لوڈ ہو رہی ہیں...',
+    scheduleError: 'رمضان کی تاریخیں دستیاب نہیں۔ تاریخ منتخب کرنے سے پہلے دوبارہ کوشش کریں۔',
     datesLabel: 'تاریخیں منتخب کریں *',
     duplicateTitle: 'پہلے سے رجسٹرڈ!',
     duplicateByEmail: 'اس ای میل سے تمام منتخب تاریخوں پر سحری کی رجسٹریشن پہلے ہی ہو چکی ہے:',
     duplicateByPhone: 'اس موبائل نمبر سے تمام منتخب تاریخوں پر سحری کی رجسٹریشن پہلے ہی ہو چکی ہے:',
     duplicateHelp: 'براہِ کرم دوسری تاریخیں منتخب کریں یا رجسٹریشن میں تبدیلی کے لیے منتظمین سے رابطہ کریں۔',
+    nameConflictTitle: 'اس موبائل نمبر کے ساتھ محفوظ نام مختلف ہے',
+    nameConflictMessage: (saved: string, entered: string) =>
+      `اس نمبر پر “${saved}” نام رجسٹر ہے، لیکن آپ نے “${entered}” درج کیا ہے۔ کیا محفوظ نام کو نئے نام سے تبدیل کریں یا پچھلا نام برقرار رکھیں؟`,
+    updateSavedName: 'محفوظ نام تبدیل کریں',
+    keepSavedName: 'پچھلا نام برقرار رکھیں',
+    nameUpdated: 'آپ کا محفوظ نام تبدیل کر دیا گیا ہے۔',
     submitting: 'رجسٹر ہو رہا ہے...',
     submit: (n: number) => (n === 0 ? 'رجسٹر کریں' : `${urduDatesOblique(n)} کے لیے رجسٹر کریں`),
     privacyNote: 'رجسٹر کر کے آپ ہماری',
@@ -539,6 +569,7 @@ const ur: Dictionary = {
 
   errors: {
     fullName: 'براہِ کرم اپنا پورا نام درج کریں',
+    fullNameTooLong: 'براہِ کرم نام 120 حروف یا اس سے کم رکھیں',
     emailInvalid: 'براہِ کرم درست ای میل ایڈریس درج کریں (یا خالی چھوڑ دیں)',
     phone: 'براہِ کرم درست 10 ہندسوں کا موبائل نمبر درج کریں',
     occupation: 'براہِ کرم اپنا پیشہ منتخب کریں',
@@ -546,7 +577,7 @@ const ur: Dictionary = {
     address: 'براہِ کرم اپنی رہائش کا پتہ درج کریں',
     masjidName: 'براہِ کرم قریب ترین مسجد کا نام درج کریں',
     dates: 'براہِ کرم کم از کم ایک تاریخ منتخب کریں',
-    datesOutOfRange: 'براہِ کرم رمضان کی تاریخیں منتخب کریں (9 فروری – 10 مارچ 2027)',
+    datesOutOfRange: 'براہِ کرم اعلان کردہ رمضان کی تاریخوں کے اندر دن منتخب کریں',
     contact: 'براہِ کرم درست 10 ہندسوں کا موبائل نمبر یا ای میل ایڈریس درج کریں',
     notFound: 'منتخب تاریخوں پر اس موبائل نمبر / ای میل سے سحری کی کوئی فعال بکنگ نہیں ملی۔',
     network: 'رجسٹریشن سرور سے رابطہ نہیں ہو سکا۔ براہِ کرم بعد میں کوشش کریں۔',
@@ -666,7 +697,8 @@ const ur: Dictionary = {
     title: 'عید الفطر 2027',
     text: 'گھر سے دور رمضان گزارنے والے تمام بھائیوں اور بہنوں کو عید مبارک! اپنی قریب ترین عیدگاہ یا ہوسکوٹے کی مسجد میں نمازِ عید ادا کریں۔',
     dateLabel: 'تاریخ:',
-    dateValue: 'بدھ، 10 مارچ 2027 (کرناٹک میں عام تعطیل، رویتِ ہلال کے مطابق 11 مارچ بھی ہو سکتی ہے)',
+    dateValue: (after29Days: string, after30Days: string) =>
+      `متوقع تاریخ: ${after29Days} یا ${after30Days}، رویتِ ہلال کے مطابق`,
     prayerLabel: 'نمازِ عید:',
     prayerValue: 'ہوسکوٹے میں آپ کی قریب ترین عیدگاہ / مسجد',
     mubarak: 'عید مبارک!',

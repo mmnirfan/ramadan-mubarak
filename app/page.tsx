@@ -12,60 +12,63 @@ import {
   Footer,
   Background,
 } from '@/components';
+import { RamadanScheduleProvider } from '@/components/RamadanScheduleProvider';
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-linear-to-br from-slate-950 via-indigo-950 to-slate-950 text-white overflow-hidden relative">
-      {/* Background Elements */}
-      <Background />
+    <RamadanScheduleProvider>
+      <div className="min-h-screen bg-linear-to-br from-slate-950 via-indigo-950 to-slate-950 text-white overflow-hidden relative">
+        {/* Background Elements */}
+        <Background />
 
-      {/* Header */}
-      <Header />
+        {/* Header */}
+        <Header />
 
-      {/* Hero Section */}
-      <HeroSection />
+        {/* Hero Section */}
+        <HeroSection />
 
-      {/* Sehri & Iftar Timetable */}
-      <RamadanTimetableSection />
+        {/* Sehri & Iftar Timetable */}
+        <RamadanTimetableSection />
 
-      {/* Section Divider */}
-      <div className="section-divider max-w-4xl mx-auto my-8" />
+        {/* Section Divider */}
+        <div className="section-divider max-w-4xl mx-auto my-8" />
 
-      {/* Registration Form */}
-      <RegistrationForm />
+        {/* Registration Form */}
+        <RegistrationForm />
 
-      {/* Sehri Cancellation (opens a dialog) */}
-      <CancellationSection />
+        {/* Sehri Cancellation (opens a dialog) */}
+        <CancellationSection />
 
-      {/* Section Divider */}
-      <div className="section-divider max-w-4xl mx-auto my-8" />
+        {/* Section Divider */}
+        <div className="section-divider max-w-4xl mx-auto my-8" />
 
-      {/* Important Dates */}
-      <ImportantDatesSection />
+        {/* Important Dates */}
+        <ImportantDatesSection />
 
-      {/* Section Divider */}
-      <div className="section-divider max-w-4xl mx-auto my-8" />
+        {/* Section Divider */}
+        <div className="section-divider max-w-4xl mx-auto my-8" />
 
-      {/* Sehri Service Guidelines */}
-      <GuidelinesSection />
+        {/* Sehri Service Guidelines */}
+        <GuidelinesSection />
 
-      {/* Section Divider */}
-      <div className="section-divider max-w-4xl mx-auto my-8" />
+        {/* Section Divider */}
+        <div className="section-divider max-w-4xl mx-auto my-8" />
 
-      {/* Eid Celebration */}
-      <EidSection />
+        {/* Eid Celebration */}
+        <EidSection />
 
-      {/* Section Divider */}
-      <div className="section-divider max-w-4xl mx-auto my-8" />
+        {/* Section Divider */}
+        <div className="section-divider max-w-4xl mx-auto my-8" />
 
-      {/* Fasting Tips */}
-      <FastingTipsSection />
+        {/* Fasting Tips */}
+        <FastingTipsSection />
 
-      {/* Contact Section */}
-      <ContactSection />
+        {/* Contact Section */}
+        <ContactSection />
 
-      {/* Footer */}
-      <Footer />
-    </div>
+        {/* Footer */}
+        <Footer />
+      </div>
+    </RamadanScheduleProvider>
   )
 }

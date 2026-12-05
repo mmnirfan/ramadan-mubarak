@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RamadanHub
 
-## Getting Started
+Community Sehri registration and prayer-time information for Hoskote, Karnataka.
 
-First, run the development server:
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Use `npm run lint`, `npx tsc --noEmit`, and `npm run build` to validate changes.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Prayer times
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Prayer times are fetched server-side over HTTPS from the free AlAdhan API. The
+site uses Hoskote coordinates (13.07°N, 77.80°E), the University of Islamic
+Sciences, Karachi calculation method, Hanafi Asr, and the Asia/Kolkata timezone.
 
-## Learn More
+- `/api/prayer-times` returns the current day's six prayer times year-round.
+- `/api/prayer-times/ramadan` returns the timetable for the currently configured first fasting date.
+- Provider responses are cached for up to 24 hours. Sehri end is shown as five
+  minutes before Fajr; Iftar uses Maghrib.
 
-To learn more about Next.js, take a look at the following resources:
+Prayer calculations can differ from local mosque timetables. Confirm prayer
+times and Ramadan dates with the local mosque.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Moon-sighting date
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The schedule defaults to 9 February 2027 until an organiser changes it. After
+the official first fasting date is announced, sign in at `/admin`, set
+**Official first fasting date**, and save. The public timetable, date picker,
+and server-side registration and cancellation limits will then use that date
+and the following 29 days. The value is stored in Google Apps Script project
+properties; the first deployment of the updated `google-apps-script.js` must
+be deployed as a new version.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Changing the start date does not move existing registrations. They remain on
+the Gregorian dates originally selected and should be reviewed separately.

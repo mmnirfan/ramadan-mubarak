@@ -1,6 +1,7 @@
-import { RegistrationFormData, RegistrationResponse, LookupResponse, FormErrorCode, CancellationFormData, CancellationResponse } from './types'
-import { toDateKey, isRamadanDate } from './utils'
+import { RegistrationFormData, RegistrationResponse, LookupResponse, FormErrorCode, CancellationFormData, CancellationResponse, NameUpdateChoice } from './types'
+import { toDateKey } from './utils'
 import { translations } from './i18n/translations'
+import { isCurrentOrDefaultRamadanDate, isWithinRamadan, type RamadanConfig } from './ramadan-schedule'
 
 const GOOGLE_SCRIPT_URL = process.env.NEXT_PUBLIC_GOOGLE_SCRIPT_URL || ''
 
@@ -18,7 +19,8 @@ function occupationLabel(formData: RegistrationFormData): string {
  * Submit registration to Google Sheets (supports multiple dates)
  */
 export async function submitRegistration(
-  formData: RegistrationFormData
+  formData: RegistrationFormData,
+  nameChoice?: NameUpdateChoice
 ): Promise<RegistrationResponse> {
   try {
     // Prepare data for submission
@@ -28,6 +30,7 @@ export async function submitRegistration(
       occupationOther: undefined, // already folded into occupation; dropped by JSON.stringify
       dates: formData.dates.map(toDateKey),
       timestamp: new Date().toISOString(),
+      ...(nameChoice ? { nameChoice } : {}),
     }
 
     if (!GOOGLE_SCRIPT_URL) {
@@ -59,6 +62,14 @@ export async function submitRegistration(
       }
     }
 
+    if (result.nameConfirmationRequired) {
+      return {
+        success: false,
+        nameConfirmationRequired: true,
+        existingName: result.existingName,
+      }
+    }
+
     if (result.isDuplicate) {
       return {
         success: false,
@@ -66,6 +77,7 @@ export async function submitRegistration(
         duplicateType: result.duplicateType,
         mealType: result.mealType,
         duplicateDates: result.duplicateDates,
+        nameUpdated: result.nameUpdated,
         message: result.message,
         error: result.message,
       }
@@ -79,6 +91,7 @@ export async function submitRegistration(
         mealType: result.mealType,
         savedDates: result.savedDates,
         duplicateDates: result.duplicateDates,
+        nameUpdated: result.nameUpdated,
         message: result.message,
       }
     }
@@ -86,6 +99,7 @@ export async function submitRegistration(
     return {
       success: Boolean(result.success),
       savedDates: result.savedDates,
+      nameUpdated: result.nameUpdated,
       message: result.message || 'Registration saved successfully',
       error: result.error,
     }
@@ -136,9 +150,13 @@ export async function lookupRegistrations(
 /**
  * Validate form data - returns an error code (translated in the UI) or null
  */
-export function validateFormData(formData: RegistrationFormData): FormErrorCode | null {
+export function validateFormData(formData: RegistrationFormData, ramadanConfig: RamadanConfig): FormErrorCode | null {
   if (!formData.fullName.trim()) {
     return 'fullName'
+  }
+
+  if (formData.fullName.trim().length > 120) {
+    return 'fullNameTooLong'
   }
 
   if (formData.phone.replace(/\D/g, '').length < 10) {
@@ -170,7 +188,7 @@ export function validateFormData(formData: RegistrationFormData): FormErrorCode 
     return 'dates'
   }
 
-  if (formData.dates.some(d => !isRamadanDate(d))) {
+  if (formData.dates.some((date) => !isWithinRamadan(toDateKey(date), ramadanConfig))) {
     return 'datesOutOfRange'
   }
 
@@ -236,7 +254,7 @@ export async function submitCancellation(
 /**
  * Validate the cancellation form - returns an error code (translated in the UI) or null
  */
-export function validateCancellation(formData: CancellationFormData): FormErrorCode | null {
+export function validateCancellation(formData: CancellationFormData, ramadanConfig: RamadanConfig): FormErrorCode | null {
   const contact = formData.contact.trim()
   const isEmail = contact.includes('@')
   if (isEmail ? !EMAIL_PATTERN.test(contact) : contact.replace(/\D/g, '').length < 10) {
@@ -247,7 +265,7 @@ export function validateCancellation(formData: CancellationFormData): FormErrorC
     return 'dates'
   }
 
-  if (formData.dates.some(d => !isRamadanDate(d))) {
+  if (formData.dates.some((date) => !isCurrentOrDefaultRamadanDate(toDateKey(date), ramadanConfig))) {
     return 'datesOutOfRange'
   }
 

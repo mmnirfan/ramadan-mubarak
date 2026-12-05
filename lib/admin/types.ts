@@ -1,3 +1,5 @@
+import type { RamadanConfig } from '@/lib/ramadan-schedule'
+
 /**
  * One booking (one person, one date) as returned to the admin dashboard.
  * The sheet keeps one row per person; the script expands each row into
@@ -30,5 +32,11 @@ export interface AdminRemoveResponse {
   success: boolean
   emailed?: boolean       // whether the person was notified by email
   removedDates?: string[] // yyyy-MM-dd - the dates that were actually removed
+  error?: string
+}
+
+export interface AdminRamadanConfigResponse {
+  success: boolean
+  config?: RamadanConfig
   error?: string
 }

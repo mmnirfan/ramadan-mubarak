@@ -9,10 +9,9 @@ import {
   MapPin, Briefcase, Moon, AlertCircle, ExternalLink, X,
 } from 'lucide-react'
 import type { AdminRegistration, AdminRemoveResponse, BookingStatus } from '@/lib/admin/types'
-import { RAMADAN_TIMETABLE } from '@/lib/timetable'
+import { createRamadanDates, isDateKey, type RamadanConfig } from '@/lib/ramadan-schedule'
 import { fromDateKey, toDateKey } from '@/lib/utils'
 
-const RAMADAN_DATES = RAMADAN_TIMETABLE.map((d) => d.date)
 const TIMEZONE = 'Asia/Kolkata'
 // After this hour (IST) the next Sehri to prepare is tomorrow's
 const SEHRI_CUTOFF_HOUR = 6
@@ -34,7 +33,7 @@ const normalizeText = (text: string) => text.trim().replace(/\s+/g, ' ').toLower
  * The upcoming Sehri (yyyy-MM-dd): today's before 6 AM IST, otherwise tomorrow's,
  * moved to the first Ramadan day if Ramadan hasn't started. null after Ramadan.
  */
-function nextSehriDate(now: Date): string | null {
+function nextSehriDate(now: Date, dates: readonly string[]): string | null {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
       .formatToParts(now)
@@ -43,7 +42,7 @@ function nextSehriDate(now: Date): string | null {
   const today = fromDateKey(`${parts.year}-${parts.month}-${parts.day}`) as Date
   if (Number(parts.hour) >= SEHRI_CUTOFF_HOUR) today.setDate(today.getDate() + 1)
   const candidate = toDateKey(today)
-  return RAMADAN_DATES.find((d) => d >= candidate) ?? null
+  return dates.find((d) => d >= candidate) ?? null
 }
 
 const STATUS_STYLES: Record<BookingStatus, string> = {
@@ -58,6 +57,12 @@ export function AdminDashboard({ username }: { username: string }) {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [lastLoaded, setLastLoaded] = useState<Date | null>(null)
+  const [ramadanConfig, setRamadanConfig] = useState<RamadanConfig | null>(null)
+  const [ramadanStartInput, setRamadanStartInput] = useState('')
+  const [scheduleLoading, setScheduleLoading] = useState(true)
+  const [scheduleSaving, setScheduleSaving] = useState(false)
+  const [scheduleError, setScheduleError] = useState('')
+  const [scheduleMessage, setScheduleMessage] = useState('')
   const [search, setSearch] = useState('')
   const [dateFilter, setDateFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState<BookingStatus | 'all'>('Active')
@@ -83,10 +88,70 @@ export function AdminDashboard({ username }: { username: string }) {
     }
   }, [router])
 
+  const loadRamadanConfig = useCallback(async () => {
+    setScheduleLoading(true)
+    setScheduleError('')
+    try {
+      const response = await fetch('/api/admin/ramadan-config', { cache: 'no-store' })
+      if (response.status === 401) {
+        router.replace('/signin?next=/admin')
+        return
+      }
+      const result = await response.json() as { success?: boolean; config?: RamadanConfig; error?: string }
+      if (!response.ok || !result.success || !result.config) {
+        throw new Error(result.error || 'Failed to load the Ramadan schedule')
+      }
+      setRamadanConfig(result.config)
+      setRamadanStartInput(result.config.startDate)
+    } catch (error) {
+      setScheduleError(error instanceof Error ? error.message : 'Failed to load the Ramadan schedule')
+    } finally {
+      setScheduleLoading(false)
+    }
+  }, [router])
+
+  const saveRamadanStartDate = async () => {
+    setScheduleError('')
+    setScheduleMessage('')
+    if (!isDateKey(ramadanStartInput)) {
+      setScheduleError('Enter a valid first fasting date.')
+      return
+    }
+
+    setScheduleSaving(true)
+    try {
+      const response = await fetch('/api/admin/ramadan-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ startDate: ramadanStartInput }),
+      })
+      if (response.status === 401) {
+        router.replace('/signin?next=/admin')
+        throw new Error('Your session expired - please sign in again')
+      }
+      const result = await response.json() as { success?: boolean; config?: RamadanConfig; error?: string }
+      if (!response.ok || !result.success || !result.config) {
+        throw new Error(result.error || 'Failed to save the Ramadan schedule')
+      }
+      setRamadanConfig(result.config)
+      setRamadanStartInput(result.config.startDate)
+      setDateFilter('all')
+      setScheduleMessage('Ramadan dates updated. The public timetable and new registration date limits use this start date on new visits or after a page refresh.')
+    } catch (error) {
+      setScheduleError(error instanceof Error ? error.message : 'Failed to save the Ramadan schedule')
+    } finally {
+      setScheduleSaving(false)
+    }
+  }
+
   useEffect(() => {
     // Fetching on mount; setState happens after the await, not synchronously in the effect
     void load()
   }, [load])
+
+  useEffect(() => {
+    void loadRamadanConfig()
+  }, [loadRamadanConfig])
 
   const signOut = async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
@@ -96,7 +161,14 @@ export function AdminDashboard({ username }: { username: string }) {
 
   // ---------- Derived numbers ----------
   const active = useMemo(() => registrations.filter((r) => r.status === 'Active'), [registrations])
-  const nextDate = useMemo(() => nextSehriDate(lastLoaded ?? new Date()), [lastLoaded])
+  const ramadanDates = useMemo(
+    () => ramadanConfig ? createRamadanDates(ramadanConfig.startDate) : [],
+    [ramadanConfig]
+  )
+  const nextDate = useMemo(
+    () => nextSehriDate(lastLoaded ?? new Date(), ramadanDates),
+    [lastLoaded, ramadanDates]
+  )
   const nextBookings = useMemo(() => active.filter((r) => r.date === nextDate), [active, nextDate])
   const uniquePeople = useMemo(() => new Set(active.map((r) => normalizePhone(r.phone))).size, [active])
   const cancelledCount = registrations.filter((r) => r.status === 'Cancelled').length
@@ -114,10 +186,10 @@ export function AdminDashboard({ username }: { username: string }) {
   }, [nextBookings])
 
   const perDate = useMemo(() => {
-    const counts = new Map(RAMADAN_DATES.map((d) => [d, 0]))
+    const counts = new Map(ramadanDates.map((d) => [d, 0]))
     active.forEach((r) => counts.set(r.date, (counts.get(r.date) ?? 0) + 1))
     return [...counts.entries()]
-  }, [active])
+  }, [active, ramadanDates])
   const maxPerDate = Math.max(1, ...perDate.map(([, n]) => n))
 
   // ---------- People list (one entry per person = one sheet row) ----------
@@ -245,6 +317,52 @@ export function AdminDashboard({ username }: { username: string }) {
           </div>
         )}
 
+        <section className="glass-card rounded-2xl p-5" aria-labelledby="ramadan-start-date">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <h2 id="ramadan-start-date" className="font-display text-lg font-semibold text-white">
+                Official first fasting date
+              </h2>
+              <p className="mt-1 text-sm text-slate-400">
+                Until the moon-sighting announcement, the schedule uses the default date. Set the announced date here; the timetable and new booking date limits will shift together.
+              </p>
+              <p className="mt-1 text-xs text-amber-200/80">
+                Existing registrations keep their selected Gregorian dates and are not moved automatically.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:min-w-72 sm:flex-row sm:items-end">
+              <label className="flex-1">
+                <span className="mb-1 block text-xs text-slate-400">
+                  {scheduleLoading ? 'Loading schedule...' : ramadanConfig
+                    ? `Current range: ${ramadanConfig.startDate} – ${ramadanConfig.endDate}`
+                    : 'First fasting date'}
+                </span>
+                <input
+                  type="date"
+                  value={ramadanStartInput}
+                  onChange={(event) => {
+                    setRamadanStartInput(event.target.value)
+                    setScheduleMessage('')
+                  }}
+                  disabled={scheduleLoading || scheduleSaving}
+                  className="input-field py-2.5 text-sm"
+                  aria-label="Official first fasting date"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => void saveRamadanStartDate()}
+                disabled={scheduleLoading || scheduleSaving || !isDateKey(ramadanStartInput) || ramadanStartInput === ramadanConfig?.startDate}
+                className="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {scheduleSaving ? 'Saving...' : 'Save date'}
+              </button>
+            </div>
+          </div>
+          {scheduleError && <p role="alert" className="mt-3 text-sm text-red-300">{scheduleError}</p>}
+          {scheduleMessage && <p role="status" className="mt-3 text-sm text-emerald-300">{scheduleMessage}</p>}
+        </section>
+
         {/* Summary */}
         <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="col-span-2 lg:col-span-1 glass-card rounded-2xl p-5 border-amber-400/40 bg-amber-500/10">
@@ -336,7 +454,7 @@ export function AdminDashboard({ username }: { username: string }) {
                 <span className="sr-only">Date</span>
                 <select value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} className="input-field py-2.5 text-sm pe-10">
                   <option value="all" className="bg-slate-900">All dates</option>
-                  {RAMADAN_DATES.map((d) => (
+                  {ramadanDates.map((d) => (
                     <option key={d} value={d} className="bg-slate-900">{formatKey(d)}</option>
                   ))}
                 </select>
@@ -354,7 +472,23 @@ export function AdminDashboard({ username }: { username: string }) {
           </div>
 
           {loading && !lastLoaded ? (
-            <p className="py-10 text-center text-slate-400">Loading registrations...</p>
+            <div role="status" aria-label="Loading registrations" className="space-y-3 py-2">
+              <span className="sr-only">Loading registrations...</span>
+              {Array.from({ length: 3 }, (_, index) => (
+                <div key={index} aria-hidden="true" className="rounded-xl border border-slate-700/60 bg-slate-900/40 p-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="h-4 w-36 animate-pulse rounded bg-slate-700/70" />
+                    <div className="h-4 w-24 animate-pulse rounded bg-slate-800" />
+                  </div>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="h-3 w-5/6 animate-pulse rounded bg-slate-800" />
+                    <div className="h-3 w-2/3 animate-pulse rounded bg-slate-800" />
+                    <div className="h-3 w-4/5 animate-pulse rounded bg-slate-800" />
+                    <div className="h-3 w-1/2 animate-pulse rounded bg-slate-800" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : filtered.length === 0 ? (
             <p className="py-10 text-center text-slate-400">No registrations match these filters.</p>
           ) : (

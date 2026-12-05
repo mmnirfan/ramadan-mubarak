@@ -66,6 +66,9 @@ export interface ApiResponse {
 export interface RegistrationResponse extends ApiResponse {
   isDuplicate?: boolean
   partialDuplicate?: boolean
+  nameConfirmationRequired?: boolean
+  existingName?: string
+  nameUpdated?: boolean
   duplicateType?: 'phone' | 'email'
   mealType?: string
   savedDates?: string[]      // yyyy-MM-dd
@@ -73,11 +76,14 @@ export interface RegistrationResponse extends ApiResponse {
   errorCode?: FormErrorCode  // set for client-side failures, translated in the UI
 }
 
+export type NameUpdateChoice = 'update' | 'keep'
+
 /**
  * Error codes shown to the user (messages live in the translations)
  */
 export type FormErrorCode =
   | 'fullName'
+  | 'fullNameTooLong'
   | 'emailInvalid'
   | 'phone'
   | 'occupation'

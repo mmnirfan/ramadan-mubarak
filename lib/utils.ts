@@ -9,14 +9,6 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Ramadan 1448 (2027) - expected in India (usually a day after the Gulf).
- * The end includes the possible 30th day.
- */
-export const RAMADAN_YEAR = 2027
-export const RAMADAN_START = new Date(2027, 1, 9) // Tue, Feb 9, 2027
-export const RAMADAN_END = new Date(2027, 2, 10) // Wed, Mar 10, 2027
-
-/**
  * Convert a local date to yyyy-MM-dd without shifting to UTC
  * (toISOString() would move IST midnight to the previous day)
  */
@@ -36,13 +28,6 @@ export function fromDateKey(dateKey: string): Date | null {
 }
 
 /**
- * Check if a date is within Ramadan 2027
- */
-export function isRamadanDate(date: Date): boolean {
-  return date >= RAMADAN_START && date <= RAMADAN_END
-}
-
-/**
  * Get days in a month
  */
 export function getDaysInMonth(year: number, month: number): number {
@@ -55,22 +40,6 @@ export function getDaysInMonth(year: number, month: number): number {
 export function getFirstDayOfMonth(year: number, month: number): number {
   return new Date(year, month, 1).getDay()
 }
-
-/**
- * Prayer times as [hours, minutes] (24h) for Bengaluru city - except Fajr, which is
- * for Hoskote (same as the Sehri timetable). Asr per Hanafi method,
- * approximate for mid-Ramadan 2027 (Feb 24)
- */
-export const PRAYER_TIMES = {
-  fajr: [5, 27], // Hoskote
-  sunrise: [6, 38],
-  dhuhr: [12, 35],
-  asr: [16, 49],
-  maghrib: [18, 28],
-  isha: [19, 39],
-} as const
-
-export type PrayerName = keyof typeof PRAYER_TIMES
 
 /**
  * Occupation options shown as grouped dropdown (labels live in the translations)
@@ -88,5 +57,5 @@ export type Occupation = (typeof OCCUPATION_GROUPS)[OccupationGroup][number]
 /**
  * Organisers' contact details (placeholders - replace before going live)
  */
-export const CONTACT_EMAIL = 'sehri@example.com'
-export const CONTACT_PHONE = '+91 80 1234 5678'
+export const CONTACT_EMAIL = 'hopmominirfan@gmail.com'
+export const CONTACT_PHONE = '+91 973 996 9265'
