@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { PageShell } from '@/components/PageShell'
 import { OfflineContent } from '@/components/OfflineContent'
+import { RamadanScheduleProvider } from '@/components/RamadanScheduleProvider'
 
 export const metadata: Metadata = {
   title: 'Offline',
@@ -9,8 +10,10 @@ export const metadata: Metadata = {
 
 export default function OfflinePage() {
   return (
-    <PageShell>
-      <OfflineContent />
-    </PageShell>
+    <RamadanScheduleProvider>
+      <PageShell>
+        <OfflineContent />
+      </PageShell>
+    </RamadanScheduleProvider>
   )
 }

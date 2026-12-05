@@ -3,9 +3,29 @@
 import { CalendarDays } from 'lucide-react'
 import { DateCard } from './ui'
 import { useLanguage } from '@/lib/i18n'
+import { addDaysToDateKey } from '@/lib/ramadan-schedule'
+import { fromDateKey } from '@/lib/utils'
+import { useRamadanSchedule } from './RamadanScheduleProvider'
 
 export function ImportantDatesSection() {
-  const { t } = useLanguage()
+  const { t, formatDayMonth } = useLanguage()
+  const schedule = useRamadanSchedule()
+  const items = t.importantDates.items.map((item, index) => {
+    if (!schedule.config) return item
+    if (index === 2) {
+      const lastFriday = fromDateKey(schedule.config.endDate)
+      if (lastFriday) {
+        while (lastFriday.getDay() !== 5) lastFriday.setDate(lastFriday.getDate() - 1)
+        return { ...item, date: formatDayMonth(lastFriday) }
+      }
+    }
+
+    const offsets = [0, 19, null, 25, 28, 29, 29]
+    const offset = offsets[index]
+    if (offset === null || offset === undefined) return item
+    const date = fromDateKey(addDaysToDateKey(schedule.config.startDate, offset))
+    return date ? { ...item, date: formatDayMonth(date) } : item
+  })
 
   return (
     <section className="relative z-10 px-6 py-16">
@@ -26,7 +46,7 @@ export function ImportantDatesSection() {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {t.importantDates.items.map((item, index) => (
+          {items.map((item, index) => (
             <DateCard key={index} {...item} />
           ))}
         </div>

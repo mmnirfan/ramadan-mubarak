@@ -8,7 +8,10 @@ const ADMIN_API_KEY = process.env.ADMIN_API_KEY || ''
 
 export class AdminSheetError extends Error {}
 
-export async function callAdminScript<T>(action: 'admin.list' | 'admin.remove', payload: Record<string, unknown> = {}): Promise<T> {
+export async function callAdminScript<T>(
+  action: 'admin.list' | 'admin.remove' | 'admin.ramadan.get' | 'admin.ramadan.set',
+  payload: Record<string, unknown> = {}
+): Promise<T> {
   if (!SCRIPT_URL || !ADMIN_API_KEY) {
     throw new AdminSheetError('GOOGLE_SCRIPT_URL / ADMIN_API_KEY are not configured on the server')
   }

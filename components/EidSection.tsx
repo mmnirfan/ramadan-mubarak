@@ -2,9 +2,18 @@
 
 import { Gift, CalendarDays, MapPin } from 'lucide-react'
 import { useLanguage } from '@/lib/i18n'
+import { addDaysToDateKey } from '@/lib/ramadan-schedule'
+import { useRamadanSchedule } from './RamadanScheduleProvider'
 
 export function EidSection() {
-  const { t } = useLanguage()
+  const { t, formatDateKey } = useLanguage()
+  const schedule = useRamadanSchedule()
+  const eidDateValue = schedule.config
+    ? t.eid.dateValue(
+        formatDateKey(addDaysToDateKey(schedule.config.startDate, 29)),
+        formatDateKey(addDaysToDateKey(schedule.config.startDate, 30))
+      )
+    : ''
 
   return (
     <section className="relative z-10 px-6 py-16">
@@ -40,7 +49,7 @@ export function EidSection() {
                   <div className="flex items-center gap-3 text-slate-300">
                     <CalendarDays className="w-5 h-5 text-amber-400 flex-shrink-0" />
                     <span>
-                      <strong className="text-white">{t.eid.dateLabel}</strong> {t.eid.dateValue}
+                      <strong className="text-white">{t.eid.dateLabel}</strong> {eidDateValue}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 text-slate-300">

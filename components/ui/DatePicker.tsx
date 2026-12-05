@@ -1,29 +1,37 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { isRamadanDate, getDaysInMonth, getFirstDayOfMonth, RAMADAN_START } from '@/lib/utils'
+import { getDaysInMonth, getFirstDayOfMonth, toDateKey } from '@/lib/utils'
+import { DEFAULT_RAMADAN_START_DATE } from '@/lib/ramadan-schedule'
 import { useLanguage } from '@/lib/i18n'
 
 interface DatePickerProps {
   values: Date[]
   onChange: (dates: Date[]) => void
   label: string
+  startDate?: string
+  endDate?: string
 }
 
-export function DatePicker({ values, onChange, label }: DatePickerProps) {
+export function DatePicker({ values, onChange, label, startDate, endDate }: DatePickerProps) {
   const { t, formatDate, formatMonth } = useLanguage()
   const [isOpen, setIsOpen] = useState(false)
-  const [currentMonth, setCurrentMonth] = useState(
-    new Date(RAMADAN_START.getFullYear(), RAMADAN_START.getMonth(), 1)
-  )
+  const labelId = useId()
+  const calendarId = useId()
+  const selectedDescriptionId = useId()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [viewedMonth, setViewedMonth] = useState<Date | null>(null)
+  const [startYear, startMonth] = (startDate ?? DEFAULT_RAMADAN_START_DATE).split('-').map(Number)
+  const currentMonth = viewedMonth ?? new Date(startYear, startMonth - 1, 1)
 
   const daysInMonth = getDaysInMonth(currentMonth.getFullYear(), currentMonth.getMonth())
   const firstDayOfMonth = getFirstDayOfMonth(currentMonth.getFullYear(), currentMonth.getMonth())
 
   const isRamadanDay = (day: number): boolean => {
     const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day)
-    return isRamadanDate(date)
+    const dateKey = toDateKey(date)
+    return Boolean(startDate && endDate && dateKey >= startDate && dateKey <= endDate)
   }
 
   const isDateSelected = (day: number): boolean => {
@@ -55,38 +63,56 @@ export function DatePicker({ values, onChange, label }: DatePickerProps) {
   }
 
   const prevMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))
+    setViewedMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))
   }
 
   const nextMonth = () => {
-    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))
+    setViewedMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))
+  }
+
+  const closeCalendar = () => {
+    setIsOpen(false)
+    triggerRef.current?.focus()
+  }
+
+  const handleCalendarKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Escape') {
+      closeCalendar()
+    }
   }
 
   return (
     <div className="relative">
-      <label className="block text-amber-200/80 text-sm font-medium mb-2">
+      <span id={labelId} className="mb-2 block text-sm font-medium text-amber-200/80">
         {label}
-      </label>
+      </span>
 
       {/* Selected Dates Display */}
-      <div
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-labelledby={labelId}
+        aria-describedby={selectedDescriptionId}
+        aria-expanded={isOpen}
+        aria-controls={calendarId}
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full bg-slate-800/50 border border-amber-500/30 rounded-xl px-4 py-3 text-white cursor-pointer hover:border-amber-400/50 transition-all duration-300 min-h-[48px]"
+        onKeyDown={handleCalendarKeyDown}
+        className="min-h-[48px] w-full rounded-xl border border-amber-500/30 bg-slate-800/50 px-4 py-3 text-start text-white transition-all duration-300 hover:border-amber-400/50"
       >
         {values.length === 0 ? (
           <div className="flex items-center gap-3 text-slate-400">
             <Calendar className="w-5 h-5 text-amber-400" />
-            <span>{t.datePicker.placeholder}</span>
+            <span id={selectedDescriptionId}>{t.datePicker.placeholder}</span>
           </div>
         ) : (
           <div className="flex items-center gap-2 flex-wrap">
             <Calendar className="w-5 h-5 text-amber-400 flex-shrink-0" />
-            <span className="text-amber-300 text-sm font-medium">
+            <span id={selectedDescriptionId} className="text-amber-300 text-sm font-medium">
               {t.datePicker.selected(values.length)}
             </span>
           </div>
         )}
-      </div>
+      </button>
 
       {/* Selected Dates Tags */}
       {values.length > 0 && (
@@ -116,7 +142,13 @@ export function DatePicker({ values, onChange, label }: DatePickerProps) {
       {/* Calendar - inline (not a floating dropdown), so it pushes the content below
           down instead of being covered by the next section or overflowing its card */}
       {isOpen && (
-        <div className="mt-3 w-full bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-amber-500/30 rounded-2xl shadow-2xl shadow-amber-500/10 p-4 animate-fade-in">
+        <div
+          id={calendarId}
+          role="region"
+          aria-label={label}
+          onKeyDown={handleCalendarKeyDown}
+          className="mt-3 w-full rounded-2xl border border-amber-500/30 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4 shadow-2xl shadow-amber-500/10 animate-fade-in"
+        >
           <div className="flex items-center justify-between mb-4">
             <button
               type="button"
@@ -163,6 +195,8 @@ export function DatePicker({ values, onChange, label }: DatePickerProps) {
                 <button
                   key={day}
                   type="button"
+                  aria-label={formatDate(new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day))}
+                  aria-pressed={isSelected}
                   onClick={() => toggleDate(day)}
                   disabled={!isRamadan && !isSelected}
                   className={`
@@ -192,7 +226,7 @@ export function DatePicker({ values, onChange, label }: DatePickerProps) {
             </div>
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
+              onClick={closeCalendar}
               className="text-xs text-amber-400 hover:text-amber-300 font-medium"
             >
               {t.datePicker.done}

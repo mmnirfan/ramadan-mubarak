@@ -17,7 +17,9 @@
  * is also written to the "History" sheet, which is created automatically.
  *
  * - POST: adds the selected dates to the person's row (creating the row
- *   the first time). Dates they already have are reported as duplicates.
+ *   the first time). A near-match name on the same mobile number requires
+ *   the registrant to confirm whether to update or keep the saved name.
+ *   Dates they already have are reported as duplicates.
  * - POST {action:'cancel'}: moves dates from "Dates" to "Cancelled Dates".
  * - GET ?phone=... or ?email=...: returns that person's active dates
  *   (meal type + dates only, no personal details).
@@ -69,8 +71,8 @@ const TIMEZONE = 'Asia/Kolkata';
 
 // Ramadan 2027 / 1448 AH - expected in India (subject to moon sighting)
 // (inclusive, yyyy-MM-dd; the end allows a 30th day)
-const RAMADAN_START = '2027-02-09';
-const RAMADAN_END = '2027-03-10';
+const DEFAULT_RAMADAN_START = '2027-02-09';
+const RAMADAN_DAYS = 30;
 
 // Registrations are for Sehri only
 const MEAL_TYPE = 'Sehri';
@@ -139,11 +141,15 @@ function doPost(e) {
       return cancelRegistrations(data, lock);
     }
 
-    if (data.action === 'admin.list' || data.action === 'admin.remove') {
+    const adminActions = ['admin.list', 'admin.remove', 'admin.ramadan.get', 'admin.ramadan.set'];
+    if (adminActions.includes(data.action)) {
       if (!isAdminRequest(data)) {
         return createJsonResponse({ success: false, error: 'Not authorized' });
       }
-      return data.action === 'admin.list' ? adminList() : adminRemove(data, lock);
+      if (data.action === 'admin.list') return adminList();
+      if (data.action === 'admin.remove') return adminRemove(data, lock);
+      if (data.action === 'admin.ramadan.get') return adminRamadanGet();
+      return adminRamadanSet(data, lock);
     }
 
     return register(data, lock);
@@ -199,10 +205,11 @@ function doGet(e) {
  * Adds the selected dates to the person's row, or creates the row.
  */
 function register(data, lock) {
-  const dates = validateData(data);
+  const requestedDates = validateData(data);
 
   // Prevent two simultaneous submissions both creating a row for the same person
   lock.waitLock(20000);
+  const dates = validateDates(requestedDates);
 
   const sheet = getSheet();
   const values = readRows(sheet);
@@ -211,6 +218,8 @@ function register(data, lock) {
 
   let savedDates;
   let row;
+  let rowChanged = false;
+  let nameUpdated = false;
   let duplicateDates = [];
 
   if (match.index === -1) {
@@ -228,42 +237,69 @@ function register(data, lock) {
     ];
     setDateColumns(row, dates, [], []);
     writeRow(sheet, sheet.getLastRow() + 1, row);
+    rowChanged = true;
   } else {
     row = values[match.index];
     const active = parseDateList(row[COL.DATES]);
     duplicateDates = dates.filter(d => active.includes(d));
     savedDates = dates.filter(d => !active.includes(d));
 
-    if (savedDates.length > 0) {
+    const existingName = String(row[COL.NAME] || '').replace(/^'/, '');
+    const nameNeedsConfirmation = match.matchedBy === 'phone' &&
+      hasSmallNameDifference(existingName, data.fullName);
+    if (nameNeedsConfirmation && data.nameChoice !== 'update' && data.nameChoice !== 'keep') {
+      return createJsonResponse({
+        success: false,
+        nameConfirmationRequired: true,
+        existingName: existingName
+      });
+    }
+
+    const updateName = nameNeedsConfirmation
+      ? data.nameChoice === 'update'
+      : savedDates.length > 0;
+    nameUpdated = updateName && existingName.trim() !== String(data.fullName || '').trim();
+
+    if (savedDates.length > 0 || updateName) {
       // Keep the person's details up to date with their latest submission.
       // The phone number stays as first registered (it identifies the person).
-      row[COL.NAME] = sanitize(data.fullName);
-      if (String(data.email || '').trim()) row[COL.EMAIL] = sanitize(data.email);
-      row[COL.OCCUPATION] = sanitize(data.occupation);
-      row[COL.ADDRESS] = sanitize(data.address);
-      row[COL.MASJID] = sanitize(data.masjidName);
+      if (updateName) row[COL.NAME] = sanitize(data.fullName);
+      if (savedDates.length > 0) {
+        if (String(data.email || '').trim()) row[COL.EMAIL] = sanitize(data.email);
+        row[COL.OCCUPATION] = sanitize(data.occupation);
+        row[COL.ADDRESS] = sanitize(data.address);
+        row[COL.MASJID] = sanitize(data.masjidName);
+      }
       row[COL.UPDATED] = now;
 
       // A date that was cancelled or removed before becomes active again
-      setDateColumns(
-        row,
-        active.concat(savedDates),
-        parseDateList(row[COL.CANCELLED]).filter(d => !savedDates.includes(d)),
-        parseDateList(row[COL.REMOVED]).filter(d => !savedDates.includes(d))
-      );
+      if (savedDates.length > 0) {
+        setDateColumns(
+          row,
+          active.concat(savedDates),
+          parseDateList(row[COL.CANCELLED]).filter(d => !savedDates.includes(d)),
+          parseDateList(row[COL.REMOVED]).filter(d => !savedDates.includes(d))
+        );
+      }
       writeRow(sheet, match.index + 2, row);
+      rowChanged = true;
     }
   }
 
   if (savedDates.length > 0) {
     logHistory(now, row[COL.NAME], row[COL.PHONE], ACTION_REGISTERED, savedDates, '');
+  }
+  if (rowChanged) {
     SpreadsheetApp.flush();
   }
 
   lock.releaseLock();
 
   if (savedDates.length > 0 && SEND_EMAIL_CONFIRMATION && data.email) {
-    sendConfirmationEmail(data, savedDates.map(formatDateKey));
+    const emailData = Object.assign({}, data, {
+      fullName: String(row[COL.NAME] || '').replace(/^'/, '')
+    });
+    sendConfirmationEmail(emailData, savedDates.map(formatDateKey));
   }
 
   console.log(`Registration: ${data.fullName} saved [${savedDates}] duplicate [${duplicateDates}]`);
@@ -276,6 +312,7 @@ function register(data, lock) {
       mealType: MEAL_TYPE,
       savedDates: [],
       duplicateDates: duplicateDates,
+      nameUpdated: nameUpdated,
       message: `You are already registered for ${MEAL_TYPE} on all selected dates`
     });
   }
@@ -288,6 +325,7 @@ function register(data, lock) {
       mealType: MEAL_TYPE,
       savedDates: savedDates,
       duplicateDates: duplicateDates,
+      nameUpdated: nameUpdated,
       message: `Saved ${savedDates.length} date(s); ${duplicateDates.length} were already registered`
     });
   }
@@ -296,6 +334,7 @@ function register(data, lock) {
     success: true,
     mealType: MEAL_TYPE,
     savedDates: savedDates,
+    nameUpdated: nameUpdated,
     message: 'Registration saved successfully'
   });
 }
@@ -319,7 +358,7 @@ function cancelRegistrations(data, lock) {
     throw new Error('Invalid email format');
   }
 
-  const dates = validateDates(data.dates);
+  const dates = validateDateKeys(data.dates);
   const today = Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd');
   const past = dates.filter(d => d < today);
   if (past.length > 0) {
@@ -387,6 +426,52 @@ function cancelRegistrations(data, lock) {
 function isAdminRequest(data) {
   const expected = PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');
   return Boolean(expected) && expected.length >= 32 && data.key === expected;
+}
+
+function addDaysToDateKey(dateKey, days) {
+  const parts = dateKey.split('-').map(Number);
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+  return Utilities.formatDate(date, 'UTC', 'yyyy-MM-dd');
+}
+
+function isValidDateKey(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parts = value.split('-').map(Number);
+  const date = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  return date.getUTCFullYear() === parts[0] &&
+    date.getUTCMonth() === parts[1] - 1 &&
+    date.getUTCDate() === parts[2];
+}
+
+function getRamadanStartDate() {
+  const configured = PropertiesService.getScriptProperties().getProperty('RAMADAN_START_DATE');
+  const startDate = configured || DEFAULT_RAMADAN_START;
+  if (!isValidDateKey(startDate)) {
+    throw new Error('Configured Ramadan start date is invalid');
+  }
+  return startDate;
+}
+
+function getRamadanDateRange() {
+  const startDate = getRamadanStartDate();
+  return {
+    startDate: startDate,
+    endDate: addDaysToDateKey(startDate, RAMADAN_DAYS - 1)
+  };
+}
+
+function adminRamadanGet() {
+  return createJsonResponse({ success: true, config: getRamadanDateRange() });
+}
+
+function adminRamadanSet(data, lock) {
+  if (!isValidDateKey(data.startDate)) {
+    return createJsonResponse({ success: false, error: 'Enter a valid first fasting date' });
+  }
+
+  lock.waitLock(20000);
+  PropertiesService.getScriptProperties().setProperty('RAMADAN_START_DATE', data.startDate);
+  return createJsonResponse({ success: true, config: getRamadanDateRange() });
 }
 
 function toIso(value) {
@@ -664,6 +749,10 @@ function validateData(data) {
     throw new Error(`Missing required fields: ${missing.join(', ')}`);
   }
 
+  if (String(data.fullName).trim().length > 120) {
+    throw new Error('Full name must be 120 characters or fewer');
+  }
+
   // Email is optional, but must be valid when given
   const email = String(data.email || '').trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -680,7 +769,7 @@ function validateData(data) {
     throw new Error('Only Sehri registrations are accepted');
   }
 
-  return validateDates(data.dates);
+  return validateDateKeys(data.dates);
 }
 
 /**
@@ -692,15 +781,28 @@ function validateDates(rawDates) {
   }
 
   const dates = uniqueSorted(rawDates.map(String));
+  const range = getRamadanDateRange();
   dates.forEach(d => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) {
       throw new Error(`Invalid date: ${d}`);
     }
-    if (d < RAMADAN_START || d > RAMADAN_END) {
-      throw new Error(`Date ${d} is outside Ramadan (${RAMADAN_START} to ${RAMADAN_END})`);
+    if (d < range.startDate || d > range.endDate) {
+      throw new Error(`Date ${d} is outside Ramadan (${range.startDate} to ${range.endDate})`);
     }
   });
 
+  return dates;
+}
+
+function validateDateKeys(rawDates) {
+  if (!Array.isArray(rawDates) || rawDates.length === 0) {
+    throw new Error('Missing required fields: dates');
+  }
+
+  const dates = uniqueSorted(rawDates.map(String));
+  if (dates.length > 31 || dates.some(d => !isValidDateKey(d))) {
+    throw new Error('Invalid date list');
+  }
   return dates;
 }
 
@@ -733,6 +835,38 @@ function normalizePhone(phone) {
 
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
+}
+
+function normalizeName(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function hasSmallNameDifference(firstName, secondName) {
+  const first = Array.from(normalizeName(firstName));
+  const second = Array.from(normalizeName(secondName));
+
+  if (!first.length || !second.length || first.join('') === second.join('')) return false;
+  if (Math.abs(first.length - second.length) > 2 || first.length > 120 || second.length > 120) return false;
+
+  let previous = Array.from({ length: second.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= first.length; i++) {
+    const current = [i];
+    for (let j = 1; j <= second.length; j++) {
+      const substitutionCost = first[i - 1] === second[j - 1] ? 0 : 1;
+      current[j] = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + substitutionCost
+      );
+    }
+    previous = current;
+  }
+
+  return previous[second.length] <= 2;
 }
 
 /**

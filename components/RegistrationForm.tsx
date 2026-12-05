@@ -20,22 +20,26 @@ import {
   Clock,
 } from 'lucide-react'
 import { DatePicker } from './ui'
-import { RegistrationFormData, RegistrationResponse, FormErrorCode, initialFormData } from '@/lib/types'
+import { RegistrationFormData, RegistrationResponse, FormErrorCode, initialFormData, NameUpdateChoice } from '@/lib/types'
 import { submitRegistration, validateFormData } from '@/lib/api'
 import { OCCUPATION_GROUPS, OccupationGroup } from '@/lib/utils'
 import { useLanguage } from '@/lib/i18n'
+import { useRamadanSchedule } from './RamadanScheduleProvider'
 
 export function RegistrationForm() {
   const { t, locale, formatDateKey } = useLanguage()
+  const schedule = useRamadanSchedule()
   const [formData, setFormData] = useState<RegistrationFormData>(initialFormData)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<{ code: FormErrorCode; detail?: string } | null>(null)
+  const [nameConfirmation, setNameConfirmation] = useState<{ existingName: string; newName: string } | null>(null)
   const [submitResult, setSubmitResult] = useState<{
     savedDates?: string[]
     duplicateDates?: string[]
     partialDuplicate?: boolean
     isDuplicate?: boolean
+    nameUpdated?: boolean
     duplicateType?: 'phone' | 'email'
   } | null>(null)
 
@@ -43,14 +47,16 @@ export function RegistrationForm() {
     setFormData((prev) => ({ ...prev, [field]: value }))
     setSubmitError(null)
     setSubmitResult(null)
+    setNameConfirmation(null)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const submitForm = async (nameChoice?: NameUpdateChoice) => {
     setSubmitError(null)
     setSubmitResult(null)
 
-    const validationError = validateFormData(formData)
+    if (!schedule.config) return
+
+    const validationError = validateFormData(formData, schedule.config)
     if (validationError) {
       setSubmitError({ code: validationError })
       return
@@ -59,12 +65,27 @@ export function RegistrationForm() {
     setIsSubmitting(true)
 
     try {
-      const result: RegistrationResponse = await submitRegistration(formData)
+      const result: RegistrationResponse = await submitRegistration(formData, nameChoice)
+
+      if (result.nameConfirmationRequired) {
+        if (!result.existingName) {
+          setSubmitError({ code: 'unexpected' })
+          return
+        }
+        setNameConfirmation({
+          existingName: result.existingName,
+          newName: formData.fullName.trim(),
+        })
+        return
+      }
+
+      setNameConfirmation(null)
 
       if (result.success && !result.partialDuplicate) {
         // Full success
         setSubmitResult({
           savedDates: result.savedDates,
+          nameUpdated: result.nameUpdated,
         })
         setIsSubmitted(true)
 
@@ -79,6 +100,7 @@ export function RegistrationForm() {
           savedDates: result.savedDates,
           duplicateDates: result.duplicateDates,
           partialDuplicate: true,
+          nameUpdated: result.nameUpdated,
         })
         setIsSubmitted(true)
 
@@ -93,6 +115,7 @@ export function RegistrationForm() {
           isDuplicate: true,
           duplicateType: result.duplicateType,
           duplicateDates: result.duplicateDates,
+          nameUpdated: result.nameUpdated,
         })
       } else {
         setSubmitError({ code: result.errorCode ?? 'generic', detail: result.error })
@@ -102,6 +125,11 @@ export function RegistrationForm() {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    void submitForm()
   }
 
   // Server messages are English-only; in Urdu show the translated message instead
@@ -154,6 +182,9 @@ export function RegistrationForm() {
               <p className="text-slate-400 mb-4">
                 {t.form.successText}
               </p>
+              {submitResult?.nameUpdated && (
+                <p className="text-emerald-300 text-sm">{t.form.nameUpdated}</p>
+              )}
 
               {/* Show saved dates */}
               {submitResult?.savedDates && submitResult.savedDates.length > 0 && (
@@ -211,6 +242,7 @@ export function RegistrationForm() {
                         id="fullName"
                         type="text"
                         required
+                        maxLength={120}
                         autoComplete="name"
                         value={formData.fullName}
                         onChange={(e) => handleInputChange('fullName', e.target.value)}
@@ -379,10 +411,21 @@ export function RegistrationForm() {
                       {t.form.multiDateHint}
                     </span>
                   </div>
+                  {schedule.loading && (
+                    <p role="status" className="mb-2 text-xs text-slate-400">{t.form.scheduleLoading}</p>
+                  )}
+                  {schedule.error && (
+                    <div role="alert" className="mb-3 flex items-center justify-between gap-3 text-xs text-red-300">
+                      <span>{t.form.scheduleError}</span>
+                      <button type="button" onClick={schedule.retry} className="underline underline-offset-2">{t.hero.retry}</button>
+                    </div>
+                  )}
                   <DatePicker
                     label={t.form.datesLabel}
                     values={formData.dates}
                     onChange={(dates) => handleInputChange('dates', dates)}
+                    startDate={schedule.config?.startDate}
+                    endDate={schedule.config?.endDate}
                   />
                 </div>
               </div>
@@ -408,6 +451,39 @@ export function RegistrationForm() {
                     <p className="text-amber-400/70 text-xs mt-3">
                       {t.form.duplicateHelp}
                     </p>
+                    {submitResult.nameUpdated && (
+                      <p className="mt-3 text-emerald-300 text-sm">{t.form.nameUpdated}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {nameConfirmation && (
+                <div role="alert" className="flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-5 text-amber-200 animate-fade-in">
+                  <AlertTriangle className="mt-0.5 h-6 w-6 flex-shrink-0 text-amber-300" />
+                  <div className="flex-1">
+                    <p className="mb-1 font-semibold text-amber-100">{t.form.nameConflictTitle}</p>
+                    <p className="text-sm text-amber-200/90">
+                      {t.form.nameConflictMessage(nameConfirmation.existingName, nameConfirmation.newName)}
+                    </p>
+                    <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => void submitForm('update')}
+                        className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-60"
+                      >
+                        {t.form.updateSavedName}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => void submitForm('keep')}
+                        className="rounded-lg border border-amber-400/40 px-4 py-2 text-sm text-amber-100 hover:bg-amber-500/10 disabled:opacity-60"
+                      >
+                        {t.form.keepSavedName}
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}
@@ -424,7 +500,7 @@ export function RegistrationForm() {
               <div className="pt-6">
                 <button
                   type="submit"
-                  disabled={isSubmitting || !isFormValid}
+                  disabled={isSubmitting || !isFormValid || !schedule.config || Boolean(nameConfirmation)}
                   className="w-full py-4 px-8 rounded-xl font-body font-semibold text-lg transition-all duration-300 flex items-center justify-center gap-3 btn-primary"
                 >
                   {isSubmitting ? (

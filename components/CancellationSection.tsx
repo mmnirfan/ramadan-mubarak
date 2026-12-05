@@ -6,11 +6,15 @@ import { DatePicker, Modal } from './ui'
 import { CancellationFormData, FormErrorCode, initialCancellationData } from '@/lib/types'
 import { submitCancellation, validateCancellation } from '@/lib/api'
 import { useLanguage } from '@/lib/i18n'
+import { useRamadanSchedule } from './RamadanScheduleProvider'
+import { createCancellationDateRange } from '@/lib/ramadan-schedule'
 
 const REASON_MAX_LENGTH = 300
 
 export function CancellationSection() {
   const { t, locale, formatDateKey } = useLanguage()
+  const schedule = useRamadanSchedule()
+  const cancellationDateRange = schedule.config ? createCancellationDateRange(schedule.config) : null
   const [open, setOpen] = useState(false)
   const [formData, setFormData] = useState<CancellationFormData>(initialCancellationData)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -50,7 +54,8 @@ export function CancellationSection() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    const validationError = validateCancellation(formData)
+    if (!schedule.config) return
+    const validationError = validateCancellation(formData, schedule.config)
     if (validationError) {
       setError({ code: validationError })
       return
@@ -178,10 +183,21 @@ export function CancellationSection() {
               </div>
             </div>
 
+            {schedule.loading && (
+              <p role="status" className="text-xs text-slate-400">{t.form.scheduleLoading}</p>
+            )}
+            {schedule.error && (
+              <div role="alert" className="flex items-center justify-between gap-3 text-xs text-red-300">
+                <span>{t.form.scheduleError}</span>
+                <button type="button" onClick={schedule.retry} className="underline underline-offset-2">{t.hero.retry}</button>
+              </div>
+            )}
             <DatePicker
               label={t.cancel.datesLabel}
               values={formData.dates}
               onChange={(dates) => update('dates', dates)}
+              startDate={cancellationDateRange?.startDate}
+              endDate={cancellationDateRange?.endDate}
             />
 
             <div>
@@ -214,7 +230,7 @@ export function CancellationSection() {
 
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !schedule.config}
               className="w-full py-3.5 px-6 rounded-xl font-semibold flex items-center justify-center gap-2 bg-rose-500/90 hover:bg-rose-500 text-white transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
