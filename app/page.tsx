@@ -5,6 +5,7 @@ import {
   RamadanTimetableSection,
   CancellationSection,
   ImportantDatesSection,
+  RamadanDuasSection,
   GuidelinesSection,
   EidSection,
   FastingTipsSection,
@@ -44,6 +45,9 @@ export default function Home() {
 
         {/* Important Dates */}
         <ImportantDatesSection />
+
+        {/* Ramadan Duas */}
+        <RamadanDuasSection />
 
         {/* Section Divider */}
         <div className="section-divider max-w-4xl mx-auto my-8" />
