@@ -242,6 +242,26 @@ const en = {
     ] as ImportantDate[],
   },
 
+  ramadanDuas: {
+    badge: 'Ramadan Duas',
+    title: 'Duas for Ramadan',
+    subtitle: 'Select a heading to read the dua in Arabic.',
+    items: [
+      'Dua when sighting the Ramadan crescent',
+      'Common wording for the Sehri niyyah (intention)',
+      'Commonly recited dua before breaking the fast',
+      'Dua after breaking the fast',
+      'Dua for Laylat al-Qadr',
+      'Dua for acceptance of good deeds',
+      'Dua for forgiveness and mercy',
+      'Dua for parents and believers',
+      'Dua for steadfastness in guidance',
+      'Dua in times of distress',
+      'Dua for goodness in this life and the Hereafter',
+      'Dua for steadfast hearts',
+    ],
+  },
+
   guidelines: {
     badge: 'How It Works',
     title: 'Sehri Service Guidelines',
@@ -641,6 +661,26 @@ const ur: Dictionary = {
         description: 'خطبۂ رمضان کی سرکاری تعطیل، عید کی تاریخ کے ساتھ بدل سکتی ہے',
         isHighlight: false,
       },
+    ],
+  },
+
+  ramadanDuas: {
+    badge: 'رمضان کی دعائیں',
+    title: 'رمضان کی اہم دعائیں',
+    subtitle: 'عربی دعا پڑھنے کے لیے عنوان منتخب کریں۔',
+    items: [
+      'رمضان کا چاند دیکھنے کی دعا',
+      'سحری کی نیت کا عام صیغہ',
+      'افطار سے پہلے پڑھی جانے والی عام دعا',
+      'روزہ کھولنے کے بعد کی دعا',
+      'شبِ قدر کی دعا',
+      'نیک اعمال کی قبولیت کی دعا',
+      'مغفرت اور رحمت کی دعا',
+      'والدین اور اہلِ ایمان کے لیے دعا',
+      'ہدایت پر ثابت قدمی کی دعا',
+      'پریشانی کے وقت کی دعا',
+      'دنیا و آخرت کی بھلائی کی دعا',
+      'دلوں کو دین پر ثابت رکھنے کی دعا',
     ],
   },
 
