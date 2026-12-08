@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from 'react'
 import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { getDaysInMonth, getFirstDayOfMonth, toDateKey } from '@/lib/utils'
+import { fromDateKey, getDaysInMonth, getFirstDayOfMonth, toDateKey } from '@/lib/utils'
 import { DEFAULT_RAMADAN_START_DATE } from '@/lib/ramadan-schedule'
 import { useLanguage } from '@/lib/i18n'
 
@@ -12,9 +12,10 @@ interface DatePickerProps {
   label: string
   startDate?: string
   endDate?: string
+  showSelectAll?: boolean
 }
 
-export function DatePicker({ values, onChange, label, startDate, endDate }: DatePickerProps) {
+export function DatePicker({ values, onChange, label, startDate, endDate, showSelectAll = false }: DatePickerProps) {
   const { t, formatDate, formatMonth } = useLanguage()
   const [isOpen, setIsOpen] = useState(false)
   const labelId = useId()
@@ -27,6 +28,20 @@ export function DatePicker({ values, onChange, label, startDate, endDate }: Date
 
   const daysInMonth = getDaysInMonth(currentMonth.getFullYear(), currentMonth.getMonth())
   const firstDayOfMonth = getFirstDayOfMonth(currentMonth.getFullYear(), currentMonth.getMonth())
+  const firstRamadanDate = startDate ? fromDateKey(startDate) : null
+  const lastRamadanDate = endDate ? fromDateKey(endDate) : null
+  const ramadanDates: Date[] = []
+
+  if (firstRamadanDate && lastRamadanDate && firstRamadanDate <= lastRamadanDate) {
+    const date = new Date(firstRamadanDate)
+    while (date <= lastRamadanDate) {
+      ramadanDates.push(new Date(date))
+      date.setDate(date.getDate() + 1)
+    }
+  }
+
+  const allDatesSelected = ramadanDates.length > 0 &&
+    ramadanDates.every(date => values.some(value => toDateKey(value) === toDateKey(date)))
 
   const isRamadanDay = (day: number): boolean => {
     const date = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), day)
@@ -60,6 +75,16 @@ export function DatePicker({ values, onChange, label, startDate, endDate }: Date
 
   const removeDate = (dateToRemove: Date) => {
     onChange(values.filter(d => d.getTime() !== dateToRemove.getTime()))
+  }
+
+  const toggleAllDates = () => {
+    if (allDatesSelected) {
+      const ramadanDateKeys = new Set(ramadanDates.map(toDateKey))
+      onChange(values.filter(date => !ramadanDateKeys.has(toDateKey(date))))
+      return
+    }
+
+    onChange(ramadanDates)
   }
 
   const prevMonth = () => {
@@ -149,6 +174,18 @@ export function DatePicker({ values, onChange, label, startDate, endDate }: Date
           onKeyDown={handleCalendarKeyDown}
           className="mt-3 w-full rounded-2xl border border-amber-500/30 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-4 shadow-2xl shadow-amber-500/10 animate-fade-in"
         >
+          {showSelectAll && ramadanDates.length > 0 && (
+            <label className="mb-4 flex cursor-pointer items-center gap-3 text-sm text-amber-100">
+              <input
+                type="checkbox"
+                checked={allDatesSelected}
+                onChange={toggleAllDates}
+                className="h-4 w-4 accent-amber-400"
+              />
+              {t.datePicker.selectAll}
+            </label>
+          )}
+
           <div className="flex items-center justify-between mb-4">
             <button
               type="button"

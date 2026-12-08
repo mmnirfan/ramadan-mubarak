@@ -157,6 +157,7 @@ const en = {
   datePicker: {
     placeholder: 'Click to select dates (multiple allowed)',
     selected: (n: number) => `${n} date${n === 1 ? '' : 's'} selected`,
+    selectAll: 'Select all Ramadan dates',
     legend: 'Ramadan 2027',
     done: 'Done',
     previousMonth: 'Previous month',
@@ -579,6 +580,7 @@ const ur: Dictionary = {
   datePicker: {
     placeholder: 'تاریخیں منتخب کرنے کے لیے کلک کریں (ایک سے زیادہ ممکن)',
     selected: (n: number) => `${urduDates(n)} منتخب`,
+    selectAll: 'رمضان کی تمام تاریخیں منتخب کریں',
     legend: 'رمضان 2027',
     done: 'ٹھیک ہے',
     previousMonth: 'پچھلا مہینہ',
