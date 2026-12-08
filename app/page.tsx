@@ -46,14 +46,17 @@ export default function Home() {
         {/* Important Dates */}
         <ImportantDatesSection />
 
-        {/* Ramadan Duas */}
-        <RamadanDuasSection />
-
         {/* Section Divider */}
         <div className="section-divider max-w-4xl mx-auto my-8" />
 
         {/* Sehri Service Guidelines */}
         <GuidelinesSection />
+
+        {/* Section Divider */}
+        <div className="section-divider max-w-4xl mx-auto my-8" />
+
+        {/* Ramadan Duas */}
+        <RamadanDuasSection />
 
         {/* Section Divider */}
         <div className="section-divider max-w-4xl mx-auto my-8" />

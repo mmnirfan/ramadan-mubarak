@@ -426,6 +426,7 @@ export function RegistrationForm() {
                     onChange={(dates) => handleInputChange('dates', dates)}
                     startDate={schedule.config?.startDate}
                     endDate={schedule.config?.endDate}
+                    showSelectAll
                   />
                 </div>
               </div>
