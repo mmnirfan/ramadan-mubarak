@@ -2,11 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n";
-
-const SITE_URL = 'https://ramadan-mubarak-delta.vercel.app'
-const TITLE = 'RamadanHub | Sehri Registration - Hoskote'
-const DESCRIPTION =
-  'Register or cancel Sehri during Ramadan 2027 if you stay in a PG, hostel or room in Hoskote, Bengaluru and cannot prepare Sehri yourself. Includes the daily Sehri and Iftar timetable.'
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from '@/lib/site'
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -20,23 +16,34 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: 'RamadanHub',
   title: {
-    default: TITLE,
+    default: SITE_TITLE,
     template: '%s | RamadanHub',
   },
-  description: DESCRIPTION,
+  description: SITE_DESCRIPTION,
   keywords: [
-    'Ramadan 2027', 'Sehri', 'Sehri registration', 'Suhoor', 'Sehri timetable', 'Iftar time',
-    'Hoskote', 'Bengaluru', 'Bangalore', 'PG', 'Hostel', 'Fasting', 'Roza', 'Masjid',
-    'سحری', 'رمضان', 'ہوسکوٹے',
+    'Ramadan 2027', 'Sehri registration Hoskote', 'Sehri timetable Hoskote',
+    'Suhoor registration', 'Iftar times Hoskote', 'Ramadan Bengaluru',
+    'Hoskote prayer times', 'PG Sehri', 'hostel Sehri', 'سحری', 'رمضان', 'ہوسکوٹے',
   ],
-  authors: [{ name: 'RamadanHub Hoskote' }],
-  creator: 'RamadanHub Hoskote',
-  publisher: 'RamadanHub Hoskote',
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   category: 'community',
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
   alternates: { canonical: '/' },
   manifest: '/manifest.json',
   formatDetection: { telephone: false, email: false, address: false },
+  referrer: 'origin-when-cross-origin',
   appleWebApp: {
     capable: true,
     title: 'RamadanHub',
@@ -45,6 +52,7 @@ export const metadata: Metadata = {
   icons: {
     // /favicon.ico is added automatically from app/favicon.ico
     icon: [
+      { url: '/icons/icon-base.svg', sizes: 'any', type: 'image/svg+xml' },
       { url: '/icons/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
       { url: '/icons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
       { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
@@ -55,10 +63,10 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_IN',
     alternateLocale: ['ur_IN'],
-    url: SITE_URL,
-    siteName: 'RamadanHub',
-    title: TITLE,
-    description: DESCRIPTION,
+    url: `${SITE_URL}/`,
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     images: [
       {
         url: '/images/og-image.png',
@@ -70,9 +78,14 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: TITLE,
-    description: DESCRIPTION,
-    images: ['/images/og-image.png'],
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [
+      {
+        url: '/images/og-image.png',
+        alt: 'RamadanHub - Sehri registration and Ramadan timetable for Hoskote, Bengaluru',
+      },
+    ],
   },
 }
 

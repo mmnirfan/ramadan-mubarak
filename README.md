@@ -2,6 +2,15 @@
 
 Community Sehri registration and prayer-time information for Hoskote, Karnataka.
 
+## Search and sharing metadata
+
+The public site origin and shared description are maintained in `lib/site.ts`.
+The homepage and privacy policy are the canonical public pages listed in
+`app/sitemap.ts`; the robots route excludes private, offline, and API routes.
+`llms.txt` describes the site's public content for AI tools. The PWA icons and
+Open Graph image are generated from the SVG sources in `public/icons` with
+`npm run icons`; keep the manifest dimensions in sync with generated assets.
+
 ## Run locally
 
 ```bash

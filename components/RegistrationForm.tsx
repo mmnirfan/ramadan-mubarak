@@ -230,6 +230,10 @@ export function RegistrationForm() {
                     {t.form.personalInfo}
                   </span>
                 </div>
+                <p role="note" className="-mt-2 flex items-center gap-2 text-xs text-amber-400/70">
+                  <Info className="h-4 w-4 flex-shrink-0" />
+                  <span>{t.form.singlePersonNote}</span>
+                </p>
 
                 <div className="grid md:grid-cols-2 gap-6">
                   <div>

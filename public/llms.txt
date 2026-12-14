@@ -1,0 +1,23 @@
+# RamadanHub
+
+> Community Sehri registration and prayer-time information for Hoskote, Karnataka.
+
+RamadanHub serves people staying in PGs, hostels, and rented rooms in Hoskote, Bengaluru. The public homepage provides Sehri registration and cancellation, current prayer times, a Ramadan timetable, important dates, duas, service guidelines, Eid information, and fasting tips. The interface supports English and Urdu.
+
+## Public pages
+
+- [Homepage](https://ramadan-mubarak-delta.vercel.app/): Sehri registration, cancellations, prayer times, Ramadan timetable, and community information.
+- [Privacy policy](https://ramadan-mubarak-delta.vercel.app/privacy): Information about data collected through registration and cancellation.
+
+## Data and timing
+
+- The Ramadan timetable uses the first fasting date set by the organisers and covers the following 29 days.
+- Prayer-time calculations use Hoskote coordinates, the University of Islamic Sciences, Karachi method, Hanafi Asr, and Asia/Kolkata time. Sehri ends five minutes before Fajr; Iftar is at Maghrib.
+- Prayer times are provided by AlAdhan. Calculated timings can differ from local mosque timetables; users are advised to confirm with their local mosque.
+- [Current prayer-times API](https://ramadan-mubarak-delta.vercel.app/api/prayer-times)
+- [Ramadan timetable API](https://ramadan-mubarak-delta.vercel.app/api/prayer-times/ramadan)
+
+## Discovery files
+
+- [XML sitemap](https://ramadan-mubarak-delta.vercel.app/sitemap.xml)
+- [Robots policy](https://ramadan-mubarak-delta.vercel.app/robots.txt)
